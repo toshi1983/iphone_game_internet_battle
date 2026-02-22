@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -8,18 +9,20 @@
         @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap');
 
         :root {
-            --bg-color: #f0f4f8;
-            --text-color: #333;
-            --primary-color: #4a90e2;
-            --secondary-color: #ff6b6b;
+            --bg-color: #fcefe3;
+            --text-color: #2c3e50;
+            --primary-color: #3498db;
+            --bg-glass: rgba(255, 255, 255, 0.85);
             --win-color: #2ecc71;
             --lose-color: #e74c3c;
             --draw-color: #f1c40f;
+            --action-color: #9b59b6;
         }
 
         body {
             font-family: 'M PLUS Rounded 1c', sans-serif;
             background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 20%, rgba(216, 241, 230, 0.46) 0%, rgba(233, 226, 251, 0.28) 90%);
             color: var(--text-color);
             margin: 0;
             padding: 0;
@@ -27,255 +30,525 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            min-height: 100vh;
             text-align: center;
             overflow: hidden;
         }
 
         #app {
-            background: white;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
             padding: 2rem;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
             width: 90%;
-            max-width: 400px;
+            max-width: 420px;
             box-sizing: border-box;
             transition: all 0.3s ease;
         }
 
         h1 {
             font-size: 1.8rem;
-            margin-bottom: 1rem;
+            margin-bottom: 1.5rem;
             color: var(--primary-color);
+            font-weight: 700;
         }
 
+        .section {
+            display: none;
+        }
+
+        .active-section {
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.4s ease;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            box-sizing: border-box;
+            margin-bottom: 1rem;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .secondary-btn {
+            background-color: #e0e0e0;
+            color: #555;
+            box-shadow: none;
+        }
+
+        .action-btn {
+            background-color: var(--action-color);
+            box-shadow: 0 4px 10px rgba(155, 89, 182, 0.3);
+        }
+
+        .list-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            margin-top: 1rem;
+            padding-top: 1rem;
+        }
+
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .player-item span {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .player-item .btn {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        /* Game Section */
         .status-message {
             font-size: 1.2rem;
-            margin-bottom: 2rem;
+            margin-bottom: 1.5rem;
             font-weight: bold;
             color: #555;
-            min-height: 3rem;
+            min-height: 2rem;
+            white-space: pre-wrap;
         }
 
         .choices {
             display: flex;
             justify-content: center;
-            gap: 1rem;
+            gap: 1.2rem;
             margin-bottom: 1rem;
-            display: none; /* hidden by default */
         }
 
         .choice-btn {
             background-color: white;
-            border: 2px solid var(--primary-color);
+            border: none;
             border-radius: 50%;
-            width: 80px;
-            height: 80px;
-            font-size: 2.5rem;
+            width: 85px;
+            height: 85px;
+            font-size: 2.8rem;
             cursor: pointer;
-            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
             -webkit-tap-highlight-color: transparent;
         }
 
-        .choice-btn:active, .choice-btn:hover {
-            transform: scale(1.1);
-            background-color: var(--primary-color);
-            color: white;
-            box-shadow: 0 6px 12px rgba(74, 144, 226, 0.3);
+        .choice-btn:active {
+            transform: scale(1.1) rotate(5deg);
         }
 
         .result-container {
             display: none;
             flex-direction: column;
             align-items: center;
-            animation: fadeIn 0.5s ease;
+            animation: bounceIn 0.5s ease;
         }
 
         .result-text {
             font-size: 2.5rem;
             font-weight: bold;
-            margin: 1rem 0;
+            margin: 0.5rem 0 1.5rem 0;
         }
 
-        .win { color: var(--win-color); }
-        .lose { color: var(--lose-color); }
-        .draw { color: var(--draw-color); }
+        .win {
+            color: var(--win-color);
+        }
+
+        .lose {
+            color: var(--lose-color);
+        }
+
+        .draw {
+            color: var(--draw-color);
+        }
 
         .battle-display {
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 2rem;
-            margin-bottom: 1.5rem;
-            font-size: 3rem;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 15px;
+            border-radius: 20px;
+        }
+
+        .fighter {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .fighter .emoji {
+            font-size: 3.5rem;
+        }
+
+        .fighter .name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #666;
         }
 
         .battle-display .vs {
             font-size: 1.5rem;
             color: #999;
             font-weight: bold;
+            font-style: italic;
         }
 
-        .play-again-btn {
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 30px;
-            font-size: 1.2rem;
-            font-family: inherit;
-            cursor: pointer;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            transition: background-color 0.2s, transform 0.2s;
-            margin-top: 1rem;
-        }
-
-        .play-again-btn:active {
-            transform: scale(0.95);
-        }
-
-        .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid var(--primary-color);
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 1.5rem auto;
+        /* Modal Settings */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
             display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
         }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            width: 80%;
+            max-width: 320px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: popIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        .modal-content p {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
     </style>
 </head>
+
 <body>
 
     <div id="app">
         <h1>オンラインじゃんけん</h1>
-        <div class="loader" id="loader"></div>
-        <div class="status-message" id="statusMessage">サーバーに接続中...</div>
 
-        <div class="choices" id="choicesSection">
-            <button class="choice-btn" onclick="makeChoice('rock')">✊</button>
-            <button class="choice-btn" onclick="makeChoice('scissors')">✌️</button>
-            <button class="choice-btn" onclick="makeChoice('paper')">🖐️</button>
+        <!-- Login Section -->
+        <div id="loginSection" class="section active-section">
+            <input type="text" id="playerName" placeholder="あなたの名前" maxlength="10">
+            <button class="btn primary-btn" onclick="joinLobby()">入室する</button>
         </div>
 
-        <div class="result-container" id="resultSection">
-            <div class="result-text" id="resultText"></div>
-            <div class="battle-display">
-                <div id="myChoiceDisplay">✊</div>
-                <div class="vs">VS</div>
-                <div id="oppChoiceDisplay">✌️</div>
+        <!-- Lobby Section -->
+        <div id="lobbySection" class="section">
+            <h2 style="font-size: 1.2rem; color: #555; margin-bottom: 0;">対戦相手を探す</h2>
+            <div id="playerList" class="list-container">
+                <p style="color:#888;">待機中...</p>
             </div>
-            <div style="font-size: 0.9rem; color: #666; margin-bottom: 10px;">
-                あなた <span style="display:inline-block; width:60px;"></span> 相手
+        </div>
+
+        <!-- Game Section -->
+        <div id="gameSection" class="section">
+            <div class="status-message" id="statusMessage">サーバーに接続中...</div>
+
+            <div class="choices" id="choicesSection" style="display:none;">
+                <button class="choice-btn" onclick="makeChoice('rock')">✊</button>
+                <button class="choice-btn" onclick="makeChoice('scissors')">✌️</button>
+                <button class="choice-btn" onclick="makeChoice('paper')">🖐️</button>
             </div>
-            <button class="play-again-btn" onclick="location.reload()">もう一度プレイ</button>
+
+            <div class="result-container" id="resultSection">
+                <div class="result-text" id="resultText"></div>
+
+                <div class="battle-display">
+                    <div class="fighter">
+                        <div class="emoji" id="myChoiceDisplay">✊</div>
+                        <div class="name" id="myNameDisplay">あなた</div>
+                    </div>
+                    <div class="vs">VS</div>
+                    <div class="fighter">
+                        <div class="emoji" id="oppChoiceDisplay">✌️</div>
+                        <div class="name" id="oppNameDisplay">相手</div>
+                    </div>
+                </div>
+
+                <button class="btn secondary-btn" onclick="returnToLobby()" style="margin-top: 1rem;">ロビーへ戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incoming request modal -->
+    <div id="requestModal" class="modal-overlay">
+        <div class="modal-content">
+            <p id="requestMessage">〇〇さんから対戦の申し込み！</p>
+            <div class="modal-actions">
+                <button class="btn secondary-btn" onclick="declineRequest()">断る</button>
+                <button class="btn action-btn" onclick="acceptRequest()">対戦する！</button>
+            </div>
         </div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
-        
-        const loader = document.getElementById('loader');
+
+        // Sections
+        const loginSection = document.getElementById('loginSection');
+        const lobbySection = document.getElementById('lobbySection');
+        const gameSection = document.getElementById('gameSection');
+
+        // Modal
+        const requestModal = document.getElementById('requestModal');
+        const requestMessage = document.getElementById('requestMessage');
+
+        // Game UI elements
         const statusMessage = document.getElementById('statusMessage');
         const choicesSection = document.getElementById('choicesSection');
         const resultSection = document.getElementById('resultSection');
         const resultText = document.getElementById('resultText');
         const myChoiceDisplay = document.getElementById('myChoiceDisplay');
         const oppChoiceDisplay = document.getElementById('oppChoiceDisplay');
+        const myNameDisplay = document.getElementById('myNameDisplay');
+        const oppNameDisplay = document.getElementById('oppNameDisplay');
 
-        const emojis = {
-            'rock': '✊',
-            'scissors': '✌️',
-            'paper': '🖐️'
-        };
+        const playerNameInput = document.getElementById('playerName');
 
+        const emojis = { 'rock': '✊', 'scissors': '✌️', 'paper': '🖐️' };
         const resultMessages = {
-            'win': '<span class="win">あなたの勝ち！ 🎉</span>',
-            'lose': '<span class="lose">あなたの負け... 🥺</span>',
-            'draw': '<span class="draw">引き分け！ 🤝</span>'
+            'win': '<span class="win">あなたの勝ち！🎉</span>',
+            'lose': '<span class="lose">あなたの負け...🥺</span>',
+            'draw': '<span class="draw">引き分け！🤝</span>'
         };
 
-        // Functions to update UI
-        function showLoading() {
-            loader.style.display = 'block';
-            choicesSection.style.display = 'none';
-            resultSection.style.display = 'none';
+        let myId = null;
+        let myName = '';
+        let currentRequesterId = null;
+
+        function showSection(section) {
+            loginSection.classList.remove('active-section');
+            lobbySection.classList.remove('active-section');
+            gameSection.classList.remove('active-section');
+            section.classList.add('active-section');
         }
 
-        function hideLoading() {
-            loader.style.display = 'none';
-        }
-
-        // Socket events
+        // --- Socket Events ---
         socket.on('connect', () => {
-            statusMessage.innerText = 'サーバーに接続しました。';
-            showLoading();
-            // Server responds with either 'waiting' or 'gameStart' immediately upon logic processing
+            myId = socket.id;
         });
 
-        socket.on('waiting', (data) => {
-            statusMessage.innerText = data.message;
-            showLoading();
+        // 1. 入室
+        function joinLobby() {
+            const name = playerNameInput.value.trim();
+            if (!name) return alert('名前を入力してください！');
+            myName = name;
+            myNameDisplay.innerText = myName;
+
+            socket.emit('login', name);
+            showSection(lobbySection);
+        }
+
+        // 2. ロビーの更新
+        socket.on('lobbyUpdate', (users) => {
+            const list = document.getElementById('playerList');
+            list.innerHTML = '';
+            let foundOthers = false;
+
+            users.forEach(u => {
+                if (u.id === myId) return; // 自分は非表示
+                foundOthers = true;
+
+                const div = document.createElement('div');
+                div.className = 'player-item';
+                div.innerHTML = `
+                    <span>${u.name}</span> 
+                    <button class="btn action-btn small-btn" onclick="requestGame('${u.id}', '${u.name}')">申し込む</button>
+                `;
+                list.appendChild(div);
+            });
+
+            if (!foundOthers) {
+                list.innerHTML = '<p style="color:#888; margin-top: 2rem;">現在、対戦できる相手がいません...<br>誰かが来るのを待ちましょう。</p>';
+            }
         });
 
+        // 3. 自分から申し込む
+        function requestGame(targetId, targetName) {
+            socket.emit('requestGame', targetId);
+            alert(`${targetName} さんに対戦を申し込みました！\n相手の返答を待っています...`);
+        }
+
+        // 4. 相手から申し込まれた
+        socket.on('gameRequestReceived', (data) => {
+            currentRequesterId = data.fromId;
+            requestMessage.innerText = `${data.fromName} さんから\n対戦の申し込み！`;
+            requestModal.style.display = 'flex';
+        });
+
+        // 5. 申し込み返答
+        function acceptRequest() {
+            socket.emit('acceptGame', currentRequesterId);
+            requestModal.style.display = 'none';
+        }
+
+        function declineRequest() {
+            socket.emit('declineGame', currentRequesterId);
+            requestModal.style.display = 'none';
+            currentRequesterId = null;
+        }
+
+        // 6. 相手に拒否された
+        socket.on('gameDeclined', (data) => {
+            alert(`${data.fromName} さんに対戦を断られました...`);
+        });
+
+        // 7. ゲーム開始！
         socket.on('gameStart', (data) => {
-            statusMessage.innerText = data.message;
-            hideLoading();
+            requestModal.style.display = 'none'; // 万が一モーダルが出ていたら消す
+            showSection(gameSection);
+
+            oppNameDisplay.innerText = data.opponentName;
+
+            // UIをリセット
+            statusMessage.innerText = `${data.opponentName} との対戦！\n手を選んでください`;
             choicesSection.style.display = 'flex';
             resultSection.style.display = 'none';
         });
 
-        socket.on('waitResult', (data) => {
-            statusMessage.innerText = data.message;
-            showLoading();
-            choicesSection.style.display = 'none';
+        socket.on('systemMessage', (data) => {
+            alert(data.message);
         });
 
+        // 8. 手を選ぶ
+        function makeChoice(choice) {
+            socket.emit('choice', choice);
+            statusMessage.innerText = '相手の手を待っています...';
+            choicesSection.style.display = 'none';
+        }
+
+        socket.on('waitResult', (data) => {
+            statusMessage.innerText = data.message;
+        });
+
+        // 9. 結果表示
         socket.on('result', (data) => {
-            hideLoading();
             choicesSection.style.display = 'none';
             statusMessage.innerText = '結果発表！';
-            
+
             resultSection.style.display = 'flex';
             resultText.innerHTML = resultMessages[data.result];
+
             myChoiceDisplay.innerText = emojis[data.myChoice];
             oppChoiceDisplay.innerText = emojis[data.opponentChoice];
         });
 
+        // 10. 切断
         socket.on('opponentDisconnected', (data) => {
             statusMessage.innerText = data.message;
-            showLoading();
             choicesSection.style.display = 'none';
             resultSection.style.display = 'none';
-            // User can refresh to find another game
             setTimeout(() => {
-                location.reload();
+                socket.emit('returnToLobby');
+                showSection(lobbySection);
             }, 3000);
         });
 
-        // User action
-        function makeChoice(choice) {
-            socket.emit('choice', choice);
-            statusMessage.innerText = '送信中...';
-            choicesSection.style.display = 'none';
-            showLoading();
+        function returnToLobby() {
+            socket.emit('returnToLobby');
+            showSection(lobbySection);
         }
     </script>
 </body>
+
 </html>
