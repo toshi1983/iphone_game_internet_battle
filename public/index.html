@@ -380,6 +380,11 @@
         </div>
     </div>
 
+    <!-- Toast message overlay -->
+    <div id="toastMessage"
+        style="display:none; position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); color:white; padding:12px 24px; border-radius:30px; z-index:999; font-weight:bold; box-shadow:0 5px 15px rgba(0,0,0,0.2) ; animation: fadeIn 0.3s ease;">
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
@@ -416,6 +421,18 @@
         let myName = '';
         let currentRequesterId = null;
 
+        // Toast function
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
         function showSection(section) {
             loginSection.classList.remove('active-section');
             lobbySection.classList.remove('active-section');
@@ -426,12 +443,21 @@
         // --- Socket Events ---
         socket.on('connect', () => {
             myId = socket.id;
+            // 再接続時の自動復帰処理
+            if (myName) {
+                socket.emit('login', myName);
+                if (gameSection.classList.contains('active-section') || requestModal.style.display === 'flex') {
+                    showSection(lobbySection);
+                    requestModal.style.display = 'none';
+                    showToast('通信が切断されたため、ロビーに戻りました。');
+                }
+            }
         });
 
         // 1. 入室
         function joinLobby() {
             const name = playerNameInput.value.trim();
-            if (!name) return alert('名前を入力してください！');
+            if (!name) return showToast('名前を入力してください！');
             myName = name;
             myNameDisplay.innerText = myName;
 
@@ -466,7 +492,7 @@
         // 3. 自分から申し込む
         function requestGame(targetId, targetName) {
             socket.emit('requestGame', targetId);
-            alert(`${targetName} さんに対戦を申し込みました！\n相手の返答を待っています...`);
+            showToast(`${targetName} さんに対戦を申し込みました！`);
         }
 
         // 4. 相手から申し込まれた
@@ -490,7 +516,7 @@
 
         // 6. 相手に拒否された
         socket.on('gameDeclined', (data) => {
-            alert(`${data.fromName} さんに対戦を断られました...`);
+            showToast(`${data.fromName} さんに対戦を断られました...`);
         });
 
         // 7. ゲーム開始！
@@ -507,7 +533,7 @@
         });
 
         socket.on('systemMessage', (data) => {
-            alert(data.message);
+            showToast(data.message);
         });
 
         // 8. 手を選ぶ
