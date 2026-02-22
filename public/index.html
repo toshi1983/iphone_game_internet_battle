@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>オンラインじゃんけん</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #f0f4f8;
+            --text-color: #333;
+            --primary-color: #4a90e2;
+            --secondary-color: #ff6b6b;
+            --win-color: #2ecc71;
+            --lose-color: #e74c3c;
+            --draw-color: #f1c40f;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        #app {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 400px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+
+        .status-message {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            font-weight: bold;
+            color: #555;
+            min-height: 3rem;
+        }
+
+        .choices {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            display: none; /* hidden by default */
+        }
+
+        .choice-btn {
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .choice-btn:active, .choice-btn:hover {
+            transform: scale(1.1);
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 6px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        .result-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-text {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .win { color: var(--win-color); }
+        .lose { color: var(--lose-color); }
+        .draw { color: var(--draw-color); }
+
+        .battle-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            font-size: 3rem;
+        }
+
+        .battle-display .vs {
+            font-size: 1.5rem;
+            color: #999;
+            font-weight: bold;
+        }
+
+        .play-again-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background-color 0.2s, transform 0.2s;
+            margin-top: 1rem;
+        }
+
+        .play-again-btn:active {
+            transform: scale(0.95);
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem auto;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <h1>オンラインじゃんけん</h1>
+        <div class="loader" id="loader"></div>
+        <div class="status-message" id="statusMessage">サーバーに接続中...</div>
+
+        <div class="choices" id="choicesSection">
+            <button class="choice-btn" onclick="makeChoice('rock')">✊</button>
+            <button class="choice-btn" onclick="makeChoice('scissors')">✌️</button>
+            <button class="choice-btn" onclick="makeChoice('paper')">🖐️</button>
+        </div>
+
+        <div class="result-container" id="resultSection">
+            <div class="result-text" id="resultText"></div>
+            <div class="battle-display">
+                <div id="myChoiceDisplay">✊</div>
+                <div class="vs">VS</div>
+                <div id="oppChoiceDisplay">✌️</div>
+            </div>
+            <div style="font-size: 0.9rem; color: #666; margin-bottom: 10px;">
+                あなた <span style="display:inline-block; width:60px;"></span> 相手
+            </div>
+            <button class="play-again-btn" onclick="location.reload()">もう一度プレイ</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        
+        const loader = document.getElementById('loader');
+        const statusMessage = document.getElementById('statusMessage');
+        const choicesSection = document.getElementById('choicesSection');
+        const resultSection = document.getElementById('resultSection');
+        const resultText = document.getElementById('resultText');
+        const myChoiceDisplay = document.getElementById('myChoiceDisplay');
+        const oppChoiceDisplay = document.getElementById('oppChoiceDisplay');
+
+        const emojis = {
+            'rock': '✊',
+            'scissors': '✌️',
+            'paper': '🖐️'
+        };
+
+        const resultMessages = {
+            'win': '<span class="win">あなたの勝ち！ 🎉</span>',
+            'lose': '<span class="lose">あなたの負け... 🥺</span>',
+            'draw': '<span class="draw">引き分け！ 🤝</span>'
+        };
+
+        // Functions to update UI
+        function showLoading() {
+            loader.style.display = 'block';
+            choicesSection.style.display = 'none';
+            resultSection.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loader.style.display = 'none';
+        }
+
+        // Socket events
+        socket.on('connect', () => {
+            statusMessage.innerText = 'サーバーに接続しました。';
+            showLoading();
+            // Server responds with either 'waiting' or 'gameStart' immediately upon logic processing
+        });
+
+        socket.on('waiting', (data) => {
+            statusMessage.innerText = data.message;
+            showLoading();
+        });
+
+        socket.on('gameStart', (data) => {
+            statusMessage.innerText = data.message;
+            hideLoading();
+            choicesSection.style.display = 'flex';
+            resultSection.style.display = 'none';
+        });
+
+        socket.on('waitResult', (data) => {
+            statusMessage.innerText = data.message;
+            showLoading();
+            choicesSection.style.display = 'none';
+        });
+
+        socket.on('result', (data) => {
+            hideLoading();
+            choicesSection.style.display = 'none';
+            statusMessage.innerText = '結果発表！';
+            
+            resultSection.style.display = 'flex';
+            resultText.innerHTML = resultMessages[data.result];
+            myChoiceDisplay.innerText = emojis[data.myChoice];
+            oppChoiceDisplay.innerText = emojis[data.opponentChoice];
+        });
+
+        socket.on('opponentDisconnected', (data) => {
+            statusMessage.innerText = data.message;
+            showLoading();
+            choicesSection.style.display = 'none';
+            resultSection.style.display = 'none';
+            // User can refresh to find another game
+            setTimeout(() => {
+                location.reload();
+            }, 3000);
+        });
+
+        // User action
+        function makeChoice(choice) {
+            socket.emit('choice', choice);
+            statusMessage.innerText = '送信中...';
+            choicesSection.style.display = 'none';
+            showLoading();
+        }
+    </script>
+</body>
+</html>
